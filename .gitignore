@@ -20,6 +20,7 @@ out/
 *.sqlite
 *.sqlite3
 backups/
+.backup/
 
 # Operating system
 .DS_Store
@@ -35,5 +36,3 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.bak
-
-.backup/
