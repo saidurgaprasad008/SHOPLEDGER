@@ -1,74 +1,82 @@
-# ShopLedger — Milestone 2
+# ShopLedger — Milestone 3
 
-A complete source snapshot for the ShopLedger Electron desktop application, based on GitHub commit `3fe3172` and extended with the Milestone 2 security hardening and application shell.
+ShopLedger is an offline-first desktop retail management application built with Electron, React, TypeScript and SQLite. This milestone turns the Products and Categories areas into working database-backed modules.
 
 ## Included in this milestone
 
-- Electron main process with context isolation, disabled Node integration, and renderer sandboxing.
-- Restricted preload API exposing only `shopLedger.getAppVersion()`.
-- Renderer navigation restricted to the local Vite origin in development; renderer-initiated navigation is denied in production.
-- `will-attach-webview` blocked.
-- A restrictive Content Security Policy in `index.html` (local assets only; Vite HMR websocket allowed on localhost:5173 and 127.0.0.1:5173).
-- ShopLedger desktop application shell using the agreed neutral/blue design system, with a dashboard layout and sample display data.
-- App version displayed through the preload API.
+- SQLite database stored in Electron's per-user application data directory (`shopledger.sqlite`), not in the installation directory.
+- Versioned schema migration (`PRAGMA user_version`) and first-run demo seed data.
+- Products: create, read, update and delete; SKU/barcode uniqueness; category assignment; GST presets (0%, 5%, 18%, 40%); unit, price, stock, low-stock threshold and active status.
+- Product search by name, SKU or barcode, plus category and stock filters.
+- Categories: create, read, update and delete; product counts; category deletion blocked while products are assigned.
+- SQLite foreign keys, check constraints, indexes, WAL mode and a busy timeout.
+- Zod validation at the Electron IPC boundary.
+- Context-isolated preload API. The renderer has no direct Node.js or SQLite access.
+- A post-install repair helper for Electron's local binary cache issue, followed by native-module rebuilding for Electron.
 
-## Important scope note
-
-This milestone is a working UI shell only. The figures and products shown are demonstration data held in the renderer. They are not persisted and must not be used for real shop transactions. SQLite, login, product CRUD, sales and GST calculations arrive in later milestones.
+Other navigation areas remain clearly marked as future modules. Their presence in the sidebar does not imply that their business workflows are implemented yet.
 
 ## Requirements
 
-- Node.js and npm installed.
-- Dependencies from the existing project retained where possible.
-- Electron 30.5.1 runtime installed as documented in the project setup notes.
+- Node.js 20 or newer (the development machine used for this project is on Node 26).
+- npm.
+- Linux development is supported. Linux AppImage packaging is configured. Windows NSIS packaging is configured and should be built/tested on a Windows runner.
 
-## Install and run
+## Setup on Linux
 
-From the project root:
+Extract the ZIP, open a terminal in the project directory, then run:
 
 ```bash
 npm install
+```
+
+The `postinstall` script checks/repairs the Electron runtime if its archive is already cached, then rebuilds `better-sqlite3` for the Electron version in this project.
+
+Start the desktop app in development mode:
+
+```bash
 npm run dev
 ```
 
-Close the app and dev server with `Ctrl+C` in the terminal.
-
-## Verify
+Run quality checks:
 
 ```bash
 npx tsc --noEmit
 npm run lint
-npx vite build
 ```
 
-Then launch with `npm run dev` and confirm:
-
-1. ShopLedger desktop window opens.
-2. The Dashboard shell renders (not the Vite starter screen).
-3. `Ctrl+Shift+I` opens DevTools. In Console, enter `typeof window.shopLedger.getAppVersion` and expect `function`.
-4. In Console, enter `window.shopLedger.getAppVersion()` and expect a fulfilled Promise containing `0.0.0`.
-5. No Electron missing-CSP warning appears. Vite's dev websocket must remain connected for hot reload.
-
-## Replace the existing project safely
-
-Extract this ZIP so that its `shopledger-milestone-02/` folder is visible, then copy its contents over `~/Projects/p2-ShopLedger/`. Do not delete or replace the existing `.git/` directory, `node_modules/`, local Electron runtime cache, `.backup/`, or local databases. This ZIP intentionally excludes them.
-
-Example after extraction (adjust the extraction folder if needed):
+Build the Linux AppImage:
 
 ```bash
-cd ~/Projects/p2-ShopLedger
-cp -a /path/to/shopledger-milestone-02/. .
+npm run build
 ```
 
-Review `git status` before committing.
+The AppImage is written under `release/0.0.0/`.
 
-## Commit after tests pass
+## Database location
 
-```bash
-git add README.md index.html electron/main.ts electron/preload.ts electron/electron-env.d.ts src/App.tsx src/App.css src/index.css src/main.tsx docs/shopledger_design_system.md
-git diff --cached --check
-git commit -m "feat: add ShopLedger shell and harden Electron security"
-git push origin main
-```
+The database is created under Electron's `app.getPath('userData')` directory. On Linux this is normally under `~/.config/ShopLedger/` (the exact directory depends on the Electron app identity and desktop environment). The app's dashboard displays the resolved full path. Removing or replacing the application installation does not remove this database.
 
-Do not commit until the tests pass on your machine. Keep `.git/` intact so your current repository history and remote remain connected.
+## Demo data
+
+On first launch the database is seeded with five categories and six sample products. Seeding runs only when the categories table is empty. It does not overwrite existing user data.
+
+## Important implementation notes
+
+- Prices are stored as numeric values; GST rates are restricted to the project's configured presets.
+- Quantities support three decimal places in the UI.
+- Category names and product SKUs are case-insensitively unique. Barcodes are unique when provided.
+- Product deletion is currently a catalog operation. Future sales/invoice modules should introduce historical references and soft-delete/archive rules before products can be removed after being sold.
+- This milestone is a development/demo foundation, not a claim of statutory GST compliance.
+
+## Milestone 3 verification checklist
+
+1. Run `npm install` and confirm the postinstall step completes.
+2. Run `npx tsc --noEmit` and `npm run lint`.
+3. Run `npm run dev` and verify Products and Categories open.
+4. Create, edit and delete a product; verify SKU/barcode duplicate validation.
+5. Create, edit and delete an empty category; verify a category with assigned products cannot be deleted.
+6. Close and reopen the app; verify records persist.
+7. Build and launch the AppImage; repeat the persistence test in the packaged app.
+
+The packaged-app and local-device verification must be performed on the target machine before marking this milestone complete.

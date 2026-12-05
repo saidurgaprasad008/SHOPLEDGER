@@ -1,7 +1,8 @@
 /// <reference types="vite-plugin-electron/electron-env" />
+import type { ShopLedgerAPI } from './contracts'
 
-interface Window {
-  shopLedger: {
-    getAppVersion: () => Promise<string>
-  }
+declare global {
+  interface Window { shopLedger: ShopLedgerAPI }
 }
+
+export {}

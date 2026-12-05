@@ -10,3 +10,16 @@
 - Included the provided ShopLedger design system as a project reference.
 
 No database, persistent business records, authentication, billing or product-management logic is included in this milestone.
+
+
+# Milestone 3 — Database-driven catalog
+
+- Added a local SQLite database with a versioned migration and first-run demo seed data.
+- Added Products and Categories CRUD screens backed by persistent SQLite records.
+- Added search, category and stock filters, SKU/barcode uniqueness, GST preset validation and low-stock thresholds.
+- Added category product counts and prevented deletion of categories that still contain products.
+- Added a typed, context-isolated preload API and Zod validation at the IPC boundary.
+- Added native `better-sqlite3` rebuild and Electron cached-runtime repair setup.
+- Added database status and resolved local database path to the dashboard.
+
+This source ZIP has not been built against downloaded dependencies in the authoring environment because npm registry access was unavailable. Run the setup and verification checklist in README.md on the development machine before treating Milestone 3 as complete.
